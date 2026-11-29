@@ -10,7 +10,6 @@ import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:media_kit/src/player/native/core/execmem_restriction.dart';
 import 'package:media_kit/src/player/native/core/initializer_isolate.dart';
 import 'package:media_kit/src/player/native/core/initializer_native_callable.dart';
-import 'package:media_kit/src/values.dart';
 
 /// {@template initializer}
 ///
@@ -40,13 +39,20 @@ class Initializer {
     Future<void> Function(Pointer<generated.mpv_event>) callback, {
     Map<String, String> options = const {},
   }) async {
-    // Hot-restart tears down the Dart isolate, which invalidates any previously
-    // registered `NativeCallable` trampolines. In debug mode, prefer the isolate
-    // based implementation to avoid native -> Dart callbacks that can outlive
-    // the isolate and crash with "Callback invoked after it has been deleted".
-    // See: https://github.com/media-kit/media-kit/issues/1340
-    // We still use NativeCallable based implementation in release mode and unit tests for better performance.
-    if (kDebugMode && isMainIsolate()) {
+    // A `NativeCallable` trampoline is deleted together with the isolate that
+    // created it, but libmpv's core thread can outlive that isolate. When it
+    // calls the wakeup callback afterwards, the Dart VM aborts the process with
+    // "Callback invoked after it has been deleted". This happens on hot restart
+    // (#1340), when the engine is destroyed while a [Player] is alive (the user
+    // closing the app, Android destroying the activity: #1477), and in the
+    // window between [Player.dispose] closing the callable and
+    // `mpv_terminate_destroy` (#1443).
+    //
+    // The isolate based implementation has no native -> Dart callback: events
+    // arrive as port messages, and a message to an isolate that is gone is
+    // dropped. Use it for the main isolate in every build mode, not only in
+    // debug mode. Other isolates (e.g. unit tests) keep the NativeCallable path.
+    if (isMainIsolate()) {
       return InitializerIsolate().create(callback, options: options);
     }
     if (!isExecmemRestricted) {
@@ -58,7 +64,7 @@ class Initializer {
 
   /// Disposes [Pointer<mpv_handle>].
   void dispose(Pointer<generated.mpv_handle> ctx) {
-    if (kDebugMode && isMainIsolate()) {
+    if (isMainIsolate()) {
       InitializerIsolate().dispose(mpv, ctx);
       return;
     }
