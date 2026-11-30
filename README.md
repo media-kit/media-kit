@@ -774,9 +774,9 @@ Video(
       fontSize: 24.0,
       letterSpacing: 0.0,
       wordSpacing: 0.0,
-      color: Color(0xffffffff),
+      color: Color(0xFFFFFFFF),
       fontWeight: FontWeight.normal,
-      backgroundColor: Color(0xaa000000),
+      backgroundColor: Color(0xAA000000),
     ),
     textAlign: TextAlign.center,
     padding: EdgeInsets.all(24.0),
@@ -973,7 +973,7 @@ MaterialVideoControlsTheme(
   normal: MaterialVideoControlsThemeData(
     // Modify theme options:
     buttonBarButtonSize: 24.0,
-    buttonBarButtonColor: Colors.white,
+    buttonBarButtonColor: const Color(0xFFFFFFFF),
     // Modify top button bar:
     topButtonBar: [
       const Spacer(),
@@ -1019,8 +1019,8 @@ MaterialVideoControlsTheme(
 MaterialDesktopVideoControlsTheme(
   normal: MaterialDesktopVideoControlsThemeData(
     // Modify theme options:
-    seekBarThumbColor: Colors.blue,
-    seekBarPositionColor: Colors.blue,
+    seekBarThumbColor: const Color(0xFF2196F3),
+    seekBarPositionColor: const Color(0xFF2196F3),
     toggleFullscreenOnDoublePress: false,
     // Modify top button bar:
     topButtonBar: [
