@@ -63,29 +63,27 @@ endfunction()
 
 # Thanks to Mitchel Stewart (https://github.com/Quackdoc) for providing patches to generate minimal libmpv & FFmpeg audio specific builds.
 
-# Detect architecture and set appropriate libmpv archive
-if(${FLUTTER_TARGET_PLATFORM} STREQUAL "windows-x64")
+if("${FLUTTER_TARGET_PLATFORM}" STREQUAL "windows-x64")
   set(LIBMPV_ARCH "x86_64")
-  set(LIBMPV "mpv-dev-x86_64-20251213-git-140ec21.7z")
-  set(LIBMPV_MD5 "bf77216724f0f290dd14d2b1bc9826df")
+  set(LIBMPV "libmpv-win-x64-652a1dd-daktela.1.7z")
+  set(LIBMPV_URL "https://github.com/Daktela-Dev/media-kit/releases/download/daktela-1.2.6%2B1/${LIBMPV}")
+  set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
+  set(LIBMPV_SRC "${CMAKE_BINARY_DIR}/libmpv-${LIBMPV}")
+
+  file(DOWNLOAD "${LIBMPV_URL}" "${LIBMPV_ARCHIVE}"
+    EXPECTED_HASH "SHA256=a307848c3b5d5ab4169ade7f0a27555ae9952d30786e529fa142610ffaae47ee"
+    TLS_VERIFY ON
+  )
 else()
   set(LIBMPV_ARCH "aarch64")
   set(LIBMPV "mpv-dev-aarch64-20251213-git-140ec21.7z")
   set(LIBMPV_MD5 "fc3c09cd5bed08db58f888460da9059f")
+  set(LIBMPV_URL "https://github.com/media-kit/libmpv-win32-audio-cmake/releases/download/20251213/${LIBMPV}")
+  set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
+  set(LIBMPV_SRC "${CMAKE_BINARY_DIR}/libmpv")
+
+  download_and_verify(${LIBMPV_URL} ${LIBMPV_MD5} ${LIBMPV_ARCHIVE})
 endif()
-
-# Download URL for the libmpv archive from the latest release
-set(LIBMPV_URL "https://github.com/media-kit/libmpv-win32-audio-cmake/releases/download/20251213/${LIBMPV}")
-
-# Download location of the libmpv archive.
-set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/${LIBMPV}")
-set(LIBMPV_SRC "${CMAKE_BINARY_DIR}/libmpv")
-
-download_and_verify(
-  ${LIBMPV_URL}
-  ${LIBMPV_MD5}
-  ${LIBMPV_ARCHIVE}
-)
 
 check_directory_exists_and_not_empty(${LIBMPV_SRC} LIBMPV_SRC_VALID)
 
