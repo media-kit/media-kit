@@ -119,36 +119,34 @@ abstract class PlatformPlayer {
 
   @mustCallSuper
   Future<void> dispose() async {
-    await Future.wait(
-      [
-        playlistController.close(),
-        playingController.close(),
-        completedController.close(),
-        positionController.close(),
-        durationController.close(),
-        volumeController.close(),
-        rateController.close(),
-        pitchController.close(),
-        bufferingController.close(),
-        bufferingPercentageController.close(),
-        bufferController.close(),
-        playlistModeController.close(),
-        shuffleController.close(),
-        audioParamsController.close(),
-        videoParamsController.close(),
-        audioBitrateController.close(),
-        audioDeviceController.close(),
-        audioDevicesController.close(),
-        trackController.close(),
-        tracksController.close(),
-        widthController.close(),
-        heightController.close(),
-        subtitleController.close(),
-        logController.close(),
-        errorController.close(),
-      ],
-    );
-    for (final callback in release) {
+    await Future.wait([
+      playlistController.close(),
+      playingController.close(),
+      completedController.close(),
+      positionController.close(),
+      durationController.close(),
+      volumeController.close(),
+      rateController.close(),
+      pitchController.close(),
+      bufferingController.close(),
+      bufferingPercentageController.close(),
+      bufferController.close(),
+      playlistModeController.close(),
+      shuffleController.close(),
+      audioParamsController.close(),
+      videoParamsController.close(),
+      audioBitrateController.close(),
+      audioDeviceController.close(),
+      audioDevicesController.close(),
+      trackController.close(),
+      tracksController.close(),
+      widthController.close(),
+      heightController.close(),
+      subtitleController.close(),
+      logController.close(),
+      errorController.close(),
+    ]);
+    for (final callback in List.of(release)) {
       try {
         await callback.call();
       } catch (exception, stacktrace) {
@@ -415,6 +413,10 @@ abstract class PlatformPlayer {
   /// [Completer] for signaling [VideoController] (from `package:media_kit_video`) initialization.
   final Completer<void> videoControllerCompleter = Completer<void>();
 
+  /// Signals the start of disposal so attached controllers can cancel creation.
+  /// This is distinct from completion of native resource cleanup.
+  final Completer<void> disposeRequested = Completer<void>();
+
   /// [Future<void>] to wait for [VideoController] (from `package:media_kit_video`) initialization.
   Future<void> get waitForVideoControllerInitializationIfAttached {
     if (isVideoControllerAttached) {
@@ -502,10 +504,15 @@ class PlayerConfiguration {
   /// Default: `none`.
   final MPVLogLevel logLevel;
 
-  /// Sets the demuxer cache size (in bytes) for native backend.
+  /// Maximum forward buffer size in bytes for the native demuxer.
   ///
   /// Default: `32` MB or `32 * 1024 * 1024` bytes.
   final int bufferSize;
+
+  /// Maximum number of bytes the native demuxer keeps for backward seeking.
+  ///
+  /// Defaults to 32 MiB, independently of [bufferSize].
+  final int backBufferSize;
 
   /// Sets the list of allowed protocols for native backend.
   ///
@@ -545,6 +552,7 @@ class PlayerConfiguration {
     this.libassAndroidFontName,
     this.logLevel = MPVLogLevel.error,
     this.bufferSize = 32 * 1024 * 1024,
+    this.backBufferSize = 32 * 1024 * 1024,
     this.protocolWhitelist = const [
       'udp',
       'rtp',
