@@ -479,6 +479,31 @@ class PlayerConfiguration {
   /// Default: `true`.
   final bool async;
 
+  /// Whether to let mpv load its configuration on native backend.
+  ///
+  /// When `true`, mpv loads `mpv.conf`, `input.conf` & scripts from
+  /// [configDir] (or mpv's default configuration directory if [configDir] is
+  /// empty) before playback starts. When `false`, none of these are loaded,
+  /// matching libmpv's default behavior.
+  ///
+  /// Use this to load custom mpv configuration, shader chains, scripts etc.
+  ///
+  /// No effect on web backend.
+  ///
+  /// Default: `false`.
+  final bool config;
+
+  /// Path to the mpv configuration directory on native backend.
+  ///
+  /// Passed to mpv as the `config-dir` option before initialization. The
+  /// directory may contain `mpv.conf`, `input.conf`, `shaders/` & `scripts/`.
+  /// Has no effect unless [config] is `true`.
+  ///
+  /// No effect on web backend.
+  ///
+  /// Default: `''` (mpv's default configuration directory).
+  final String configDir;
+
   /// Whether to use [libass](https://github.com/libass/libass) based subtitle rendering for native backend.
   ///
   /// By default, subtitles rendering is Flutter `Widget` based.
@@ -540,6 +565,8 @@ class PlayerConfiguration {
     this.ready,
     this.muted = false,
     this.async = true,
+    this.config = false,
+    this.configDir = '',
     this.libass = false,
     this.libassAndroidFont,
     this.libassAndroidFontName,
