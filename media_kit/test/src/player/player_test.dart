@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
+import 'package:path/path.dart' as p;
 import 'package:media_kit/src/media_kit.dart';
 import 'package:media_kit/src/models/audio_device.dart';
 import 'package:media_kit/src/models/audio_params.dart';
@@ -74,6 +75,41 @@ void main() {
 
     addTearDown(player.dispose);
   });
+  test(
+    'player-configuration-config-dir',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'media_kit_config_',
+      );
+      addTearDown(() async {
+        if (await directory.exists()) {
+          await directory.delete(recursive: true);
+        }
+      });
+      await File(
+        p.join(directory.path, 'mpv.conf'),
+      ).writeAsString('volume=37\n');
+
+      final player = Player(
+        configuration: PlayerConfiguration(
+          config: true,
+          configDir: directory.path,
+        ),
+      );
+      addTearDown(player.dispose);
+
+      await player.platform!.waitForPlayerInitialization;
+
+      final nativePlayer = player.platform! as NativePlayer;
+      expect(await nativePlayer.getProperty('config'), 'yes');
+      expect(await nativePlayer.getProperty('config-dir'), directory.path);
+      expect(
+        double.parse(await nativePlayer.getProperty('volume')),
+        closeTo(37, 0.01),
+      );
+    },
+    skip: UniversalPlatform.isWeb,
+  );
   test('player-open-playable-media', () async {
     final player = Player();
 
