@@ -962,6 +962,7 @@ class MaterialDesktopSeekBarState extends State<MaterialDesktopSeekBar> {
   }
 
   void onPointerMove(PointerMoveEvent e, BoxConstraints constraints) {
+    if (!mounted) return;
     final percent = e.localPosition.dx / constraints.maxWidth;
     setState(() {
       hover = true;
@@ -971,6 +972,7 @@ class MaterialDesktopSeekBarState extends State<MaterialDesktopSeekBar> {
   }
 
   void onPointerDown() {
+    if (!mounted) return;
     widget.onSeekStart?.call();
     setState(() {
       click = true;
@@ -978,6 +980,7 @@ class MaterialDesktopSeekBarState extends State<MaterialDesktopSeekBar> {
   }
 
   void onPointerUp() {
+    if (!mounted) return;
     widget.onSeekEnd?.call();
     setState(() {
       // Explicitly set the position to prevent the slider from jumping.
@@ -1595,6 +1598,7 @@ class MaterialDesktopPositionIndicatorState
       style: widget.style ??
           TextStyle(
             height: 1.0,
+            fontFeatures: const [FontFeature.tabularFigures()],
             fontSize: 12.0,
             color: _theme(context).buttonBarButtonColor,
           ),
