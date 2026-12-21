@@ -70,8 +70,11 @@ class AndroidVideoController extends PlatformVideoController {
       );
       // Instead of seeking to the start (Duration.zero), seek to the current playback position
       // without jumping the user to the start of the media.
-      final currentPosition = player.state.position;
-      await player.seek(currentPosition);
+      // Not needed for --vo=mediacodec_embed: re-initializing --vid already restarts the decoder.
+      if (configuration.vo != 'mediacodec_embed') {
+        final currentPosition = player.state.position;
+        await player.seek(currentPosition);
+      }
     });
   }
 
@@ -104,16 +107,19 @@ class AndroidVideoController extends PlatformVideoController {
           return;
         }
 
-        final handle = await player.handle;
+        // --vo=mediacodec_embed keeps the surface created in [create].
+        if (configuration.vo != 'mediacodec_embed') {
+          final handle = await player.handle;
 
-        await _channel.invokeMethod(
-          'VideoOutputManager.SetSurfaceSize',
-          {
-            'handle': handle.toString(),
-            'width': width.toString(),
-            'height': height.toString(),
-          },
-        );
+          await _channel.invokeMethod(
+            'VideoOutputManager.SetSurfaceSize',
+            {
+              'handle': handle.toString(),
+              'width': width.toString(),
+              'height': height.toString(),
+            },
+          );
+        }
 
         rect.value = Rect.fromLTWH(
           0.0,
@@ -206,6 +212,19 @@ class AndroidVideoController extends PlatformVideoController {
         'hwdec-codecs': 'h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1',
       },
     );
+
+    // Create the surface up front for --vo=mediacodec_embed, so the decoder starts on the hardware path.
+    if (configuration.vo == 'mediacodec_embed') {
+      final size = PlatformDispatcher.instance.views.first.physicalSize;
+      await _channel.invokeMethod(
+        'VideoOutputManager.SetSurfaceSize',
+        {
+          'handle': handle.toString(),
+          'width': size.width.toInt().toString(),
+          'height': size.height.toInt().toString(),
+        },
+      );
+    }
 
     // Return the [PlatformVideoController].
     return controller;
