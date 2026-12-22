@@ -26,6 +26,14 @@ G_DECLARE_FINAL_TYPE(TextureSW,
 
 TextureSW* texture_sw_new(VideoOutput* video_output);
 
+// Returns the pixel buffer owned by the texture. Valid until the texture is
+// finalized.
+guint8* texture_sw_get_pixel_buffer(TextureSW* self);
+
+// Unlinks the texture from its |VideoOutput|. Waits for a copy in progress;
+// later copies return the last frame without touching the |VideoOutput|.
+void texture_sw_detach(TextureSW* self);
+
 gboolean texture_sw_copy_pixels(FlPixelBufferTexture* texture,
                                 const guint8** buffer,
                                 guint32* width,
