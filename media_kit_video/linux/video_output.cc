@@ -9,6 +9,7 @@
 #include "include/media_kit_video/video_output.h"
 #include "include/media_kit_video/texture_gl.h"
 #include "include/media_kit_video/texture_sw.h"
+#include "include/media_kit_video/software_size.h"
 
 #include <epoxy/egl.h>
 #include <epoxy/glx.h>
@@ -116,22 +117,6 @@ static void video_output_init(VideoOutput* self) {
   self->texture_registrar = NULL;
   self->destroyed = FALSE;
   g_mutex_init(&self->mutex);
-}
-
-static void fit_software_size(gint64* width, gint64* height) {
-  if (*width <= 0 || *height <= 0) {
-    *width = *height = 0;
-    return;
-  }
-  if (*width <= SW_RENDERING_MAX_WIDTH && *height <= SW_RENDERING_MAX_HEIGHT) {
-    return;
-  }
-
-  const double scale =
-      MIN(static_cast<double>(SW_RENDERING_MAX_WIDTH) / *width,
-          static_cast<double>(SW_RENDERING_MAX_HEIGHT) / *height);
-  *width = MAX(1, static_cast<gint64>(*width * scale + 0.5));
-  *height = MAX(1, static_cast<gint64>(*height * scale + 0.5));
 }
 
 VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
@@ -275,7 +260,9 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
     // H/W rendering failed. Fallback to S/W rendering.
     self->pixel_buffer = g_new0(guint8, SW_RENDERING_PIXEL_BUFFER_SIZE);
     self->texture_gl = NULL;
-    fit_software_size(&self->width, &self->height);
+    const auto size = media_kit::fit_software_size(self->width, self->height);
+    self->width = size.width;
+    self->height = size.height;
     self->texture_sw = texture_sw_new(self);
     if (fl_texture_registrar_register_texture(texture_registrar,
                                               FL_TEXTURE(self->texture_sw))) {
@@ -360,9 +347,9 @@ void video_output_set_size(VideoOutput* self, gint64 width, gint64 height) {
   }
   // S/W
   if (self->texture_sw) {
-    fit_software_size(&width, &height);
-    self->width = width;
-    self->height = height;
+    const auto size = media_kit::fit_software_size(width, height);
+    self->width = size.width;
+    self->height = size.height;
   }
 }
 
@@ -423,7 +410,7 @@ gint64 video_output_get_width(VideoOutput* self) {
   height = rotate == 0 || rotate == 180 ? dh : dw;
 
   if (self->texture_sw != NULL) {
-    fit_software_size(&width, &height);
+    return media_kit::fit_software_size(width, height).width;
   }
 
   return width;
@@ -466,7 +453,7 @@ gint64 video_output_get_height(VideoOutput* self) {
   height = rotate == 0 || rotate == 180 ? dh : dw;
 
   if (self->texture_sw != NULL) {
-    fit_software_size(&width, &height);
+    return media_kit::fit_software_size(width, height).height;
   }
 
   return height;
