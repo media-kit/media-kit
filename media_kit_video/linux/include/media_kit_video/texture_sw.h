@@ -11,6 +11,7 @@
 
 #include <flutter_linux/flutter_linux.h>
 
+#include "software_size.h"
 #include "video_output.h"
 
 #define TEXTURE_SW_TYPE (texture_sw_get_type())
@@ -32,10 +33,6 @@ gboolean texture_sw_copy_pixels(FlPixelBufferTexture* texture,
                                 guint32* height,
                                 GError** error);
 
-// Limit the frame size to 1080p in software rendering.
-// This is for performance reasons & to avoid allocating too much memory.
-#define SW_RENDERING_MAX_WIDTH 1920
-#define SW_RENDERING_MAX_HEIGHT 1080
 #define SW_RENDERING_PIXEL_BUFFER_SIZE \
   (SW_RENDERING_MAX_WIDTH) * (SW_RENDERING_MAX_HEIGHT) * (4)
 

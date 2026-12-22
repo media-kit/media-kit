@@ -9,6 +9,7 @@
 #include "include/media_kit_video/video_output.h"
 #include "include/media_kit_video/texture_gl.h"
 #include "include/media_kit_video/texture_sw.h"
+#include "include/media_kit_video/software_size.h"
 
 #include <epoxy/egl.h>
 #include <epoxy/glx.h>
@@ -259,6 +260,9 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
     // H/W rendering failed. Fallback to S/W rendering.
     self->pixel_buffer = g_new0(guint8, SW_RENDERING_PIXEL_BUFFER_SIZE);
     self->texture_gl = NULL;
+    const auto size = media_kit::fit_software_size(self->width, self->height);
+    self->width = size.width;
+    self->height = size.height;
     self->texture_sw = texture_sw_new(self);
     if (fl_texture_registrar_register_texture(texture_registrar,
                                               FL_TEXTURE(self->texture_sw))) {
@@ -343,8 +347,9 @@ void video_output_set_size(VideoOutput* self, gint64 width, gint64 height) {
   }
   // S/W
   if (self->texture_sw) {
-    self->width = CLAMP(width, 0, SW_RENDERING_MAX_WIDTH);
-    self->height = CLAMP(height, 0, SW_RENDERING_MAX_HEIGHT);
+    const auto size = media_kit::fit_software_size(width, height);
+    self->width = size.width;
+    self->height = size.height;
   }
 }
 
@@ -405,14 +410,7 @@ gint64 video_output_get_width(VideoOutput* self) {
   height = rotate == 0 || rotate == 180 ? dh : dw;
 
   if (self->texture_sw != NULL) {
-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect ratio.
-    if (width >= SW_RENDERING_MAX_WIDTH) {
-      return SW_RENDERING_MAX_WIDTH;
-    }
-    if (height >= SW_RENDERING_MAX_HEIGHT) {
-      return width / height * SW_RENDERING_MAX_HEIGHT;
-    }
+    return media_kit::fit_software_size(width, height).width;
   }
 
   return width;
@@ -455,14 +453,7 @@ gint64 video_output_get_height(VideoOutput* self) {
   height = rotate == 0 || rotate == 180 ? dh : dw;
 
   if (self->texture_sw != NULL) {
-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect ratio.
-    if (height >= SW_RENDERING_MAX_HEIGHT) {
-      return SW_RENDERING_MAX_HEIGHT;
-    }
-    if (width >= SW_RENDERING_MAX_WIDTH) {
-      return height / width * SW_RENDERING_MAX_WIDTH;
-    }
+    return media_kit::fit_software_size(width, height).height;
   }
 
   return height;

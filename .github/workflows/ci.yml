@@ -135,6 +135,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: "true"
+      - name: Check software texture sizing
+        run: g++ -std=c++17 -fsyntax-only ../media_kit_video/linux/test/software_size_test.cc
       - run: sudo apt-get update
       - run: >
           sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev
